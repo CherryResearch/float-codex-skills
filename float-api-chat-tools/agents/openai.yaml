@@ -1,0 +1,4 @@
+interface:
+  display_name: "Float Chat API"
+  short_description: "Exercise chat and tool endpoints in Float."
+  default_prompt: "Test chat and tool endpoints against the running Float API."

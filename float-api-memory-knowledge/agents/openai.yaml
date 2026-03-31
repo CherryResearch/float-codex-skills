@@ -1,0 +1,4 @@
+interface:
+  display_name: "Float Memory API"
+  short_description: "Test memory and knowledge API flows."
+  default_prompt: "Run a memory or knowledge API workflow against Float."

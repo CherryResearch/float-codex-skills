@@ -1,0 +1,4 @@
+interface:
+  display_name: "Float Conversation API"
+  short_description: "Test conversation and sync endpoints."
+  default_prompt: "Inspect or exercise conversation and sync API routes in Float."

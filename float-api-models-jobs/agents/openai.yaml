@@ -1,0 +1,4 @@
+interface:
+  display_name: "Float Models API"
+  short_description: "Test model, provider, and job endpoints."
+  default_prompt: "Inspect or exercise Float model and job API endpoints."

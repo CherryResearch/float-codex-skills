@@ -1,0 +1,4 @@
+interface:
+  display_name: "Float Pairing API"
+  short_description: "Test pairing and sync mutation endpoints."
+  default_prompt: "Inspect or exercise Float pairing and sync admin endpoints."

@@ -1,0 +1,4 @@
+interface:
+  display_name: "Float Health"
+  short_description: "Check Float health and settings endpoints."
+  default_prompt: "Check this Float instance health and settings via the API."
