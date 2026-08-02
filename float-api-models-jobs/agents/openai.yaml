@@ -1,4 +1,4 @@
 interface:
-  display_name: "Float Models API"
-  short_description: "Test model, provider, and job endpoints."
-  default_prompt: "Inspect or exercise Float model and job API endpoints."
+  display_name: "Float Models and Jobs"
+  short_description: "Inspect model runtimes, catalogs, and jobs."
+  default_prompt: "Use $float-api-models-jobs to inspect Float model availability or an authorized model job."

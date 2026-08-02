@@ -1,4 +1,4 @@
 interface:
   display_name: "Float Calendar API"
-  short_description: "Test calendar and reminder endpoints."
-  default_prompt: "Inspect or exercise Float calendar and task API endpoints."
+  short_description: "Test calendar, recurrence, and reminders."
+  default_prompt: "Use $float-api-calendar-tasks to inspect a scoped future event and its Activity receipts."

@@ -1,4 +1,4 @@
 interface:
-  display_name: "Float Chat API"
-  short_description: "Exercise chat and tool endpoints in Float."
-  default_prompt: "Test chat and tool endpoints against the running Float API."
+  display_name: "Float Chat and Tools API"
+  short_description: "Test chat, tool approval, and continuation."
+  default_prompt: "Use $float-api-chat-tools to run an isolated Float chat or tool-continuation check."

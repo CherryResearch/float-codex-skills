@@ -1,4 +1,4 @@
 interface:
-  display_name: "Float Health"
-  short_description: "Check Float health and settings endpoints."
-  default_prompt: "Check this Float instance health and settings via the API."
+  display_name: "Float Health and Settings"
+  short_description: "Check Float health, settings, and readiness."
+  default_prompt: "Use $float-api-health-settings to verify this Float instance and its configured runtime lane."

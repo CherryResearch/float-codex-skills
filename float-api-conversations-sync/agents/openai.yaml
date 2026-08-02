@@ -1,4 +1,4 @@
 interface:
-  display_name: "Float Conversation API"
-  short_description: "Test conversation and sync endpoints."
-  default_prompt: "Inspect or exercise conversation and sync API routes in Float."
+  display_name: "Float Conversations and Sync"
+  short_description: "Test scoped conversations and sync status."
+  default_prompt: "Use $float-api-conversations-sync to inspect a scoped conversation or low-risk sync status."
