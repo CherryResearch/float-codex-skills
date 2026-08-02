@@ -1,4 +1,4 @@
 interface:
-  display_name: "Float Pairing API"
-  short_description: "Test pairing and sync mutation endpoints."
-  default_prompt: "Inspect or exercise Float pairing and sync admin endpoints."
+  display_name: "Float Pairing and Sync Admin"
+  short_description: "Administer trusted pairing and reviewed sync."
+  default_prompt: "Use $float-api-pairing-sync-admin to inspect or intentionally change trusted-device sync state."

@@ -1,0 +1,4 @@
+interface:
+  display_name: "Float Frontend UI Testing"
+  short_description: "Capture and verify live Float UI states."
+  default_prompt: "Use $float-frontend-ui-testing to open, capture, or verify a live Float UI route."

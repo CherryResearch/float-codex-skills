@@ -1,4 +1,4 @@
 interface:
-  display_name: "Float Memory API"
-  short_description: "Test memory and knowledge API flows."
-  default_prompt: "Run a memory or knowledge API workflow against Float."
+  display_name: "Float Memory and Knowledge"
+  short_description: "Test scoped memory, knowledge, and RAG."
+  default_prompt: "Use $float-api-memory-knowledge to run a scoped memory, knowledge, or RAG workflow."

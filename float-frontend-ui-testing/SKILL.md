@@ -1,25 +1,23 @@
 ---
 name: float-frontend-ui-testing
-description: Launch or reuse Float locally, open the live frontend for the user, and capture screenshots or run lightweight browser-driven checks. Use when Codex needs to start Float, discover the frontend URL, open the app, capture screenshots of a route or tab, or verify UI states against a running Float instance.
+description: Launch or reuse Float locally, open its live frontend, capture canonical desktop or Pixel 9 screenshots, run focused browser-driven checks, and expose a verified mobile lane through Tailscale. Use when Codex needs visible UI evidence, route-specific screenshots, responsive/device QA, frontend URL discovery, or a page-and-provider readiness check against a real Float instance.
 ---
 
 # Float Frontend UI Testing
 
-Use this skill to start Float locally, discover the live frontend URL, capture screenshots, and run focused UI checks against the real app.
+Use the repository's launcher and capture scripts. Prefer visible, task-focused proof against the real app.
 
-Prefer the repository's existing launcher and screenshot workflow over inventing a parallel path.
+## Find the Float Checkout
 
-## Find the Float repo
+Look in this order:
 
-Look for a Float checkout in this order:
+1. The current Git root or nearest parent containing `pyproject.toml` and `scripts/capture_ui.ps1`.
+2. `D:\notebooks\float_dev`.
+3. `D:\notebooks\float\float`.
 
-1. The current working directory if it contains both `pyproject.toml` and `scripts/capture_ui.ps1`
-2. `C:\Users\kaist\Documents\Notebooks\float_dev`
-3. `C:\Users\kaist\Documents\Notebooks\float`
+If multiple checkouts exist, prefer `float_dev` unless the user names another one. Report the exact repo and branch so a screenshot from a release checkout is not mistaken for development state.
 
-If multiple checkouts exist, prefer `float_dev` unless the user says otherwise.
-
-## Start or reuse Float
+## Start or Reuse Float
 
 From the repo root, prefer the built-in launcher:
 
@@ -27,80 +25,102 @@ From the repo root, prefer the built-in launcher:
 poetry run float --no-open
 ```
 
-Notes:
-
-- The launcher writes `.dev_state.json` with `frontend_port` and `backend_port`.
-- If `.dev_state.json` already exists, treat it as a hint, not a guarantee. Read it first and probe those ports before restarting anything because stale ports are common after a prior session exits.
-- Reuse an already running instance when possible.
-- Only stop processes that you started during the current task.
-
-If the user simply asks to "open Float", launch or reuse the app, verify the frontend responds, and open the live frontend URL in the default browser.
-
-## Read app state
-
-Use `.dev_state.json` from the repo root to discover the live ports:
+For a focused UI-only check where background work is irrelevant:
 
 ```powershell
-Get-Content .dev_state.json -Raw
+poetry run float --no-open --no-worker --no-redis
 ```
 
-If needed, verify readiness with:
+The launcher writes `.dev_state.json` with `frontend_port`, `backend_port`, `launcher_running`, `updated_at_epoch`, and per-process state. Treat those values as hints: confirm both ports before reusing them because stale files can still claim that exited processes are running.
 
 ```powershell
-Invoke-WebRequest -UseBasicParsing "http://127.0.0.1:<backend_port>/health"
-Invoke-WebRequest -UseBasicParsing "http://localhost:<frontend_port>/"
+$state = Get-Content .dev_state.json -Raw | ConvertFrom-Json
+$listener = Get-NetTCPConnection -State Listen -LocalPort $state.backend_port -ErrorAction Stop | Select-Object -First 1
+if ($listener.OwningProcess -ne $state.processes.backend.pid) { throw "Recorded backend port belongs to another process." }
+Get-CimInstance Win32_Process -Filter "ProcessId = $($listener.OwningProcess)" | Select-Object ProcessId, ExecutablePath, CommandLine
+Invoke-WebRequest -UseBasicParsing "http://127.0.0.1:$($state.backend_port)/api/health"
+Invoke-WebRequest -UseBasicParsing "http://localhost:$($state.frontend_port)/"
 ```
 
-## Capture screenshots
+Confirm that the listener command line points at the intended checkout; health alone is not sufficient because a stale port can be reused by another worktree. Reuse a responsive, correctly attributed instance. Start a new one only when the intended checkout is not live, and stop only processes launched by the current task.
 
-Use the repo's script instead of ad hoc browser flags:
+## Canonical UI Routes
+
+- Chat: `/`
+- Settings: `/settings`
+- Activity/write history: `/work-history`
+- Threads: `/knowledge?tab=threads`
+- Calendar: `/knowledge?tab=calendar`
+- Sync and mobile controls: `/knowledge?tab=sync`
+- Other Knowledge tabs: `memory`, `visualizations`, `documents`, and `skills`
+
+Use `/?tab=threads` only when intentionally testing legacy/root query behavior. It is not the canonical Threads page.
+
+## Capture Screenshots
+
+Desktop QA targets `1920x1080`; the capture script's smaller default is not representative desktop evidence:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File scripts/capture_ui.ps1 -OutputPath data/screenshots/ui.png -Route "/?tab=threads"
+powershell -ExecutionPolicy Bypass -File scripts/capture_ui.ps1 -OutputPath data/screenshots/ui-threads-desktop.png -Width 1920 -Height 1080 -Route "/knowledge?tab=threads"
+powershell -ExecutionPolicy Bypass -File scripts/capture_ui.ps1 -OutputPath data/screenshots/ui-settings-desktop.png -Width 1920 -Height 1080 -Route "/settings"
 ```
 
-Useful variants:
+For real mobile emulation, use the Pixel 9 profile, which sets a `412x924` viewport, DPR `2.625`, touch input, and an Android user agent:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File scripts/capture_ui.ps1 -OutputPath data/screenshots/ui-mobile.png -Width 390 -Height 844 -Route "/?tab=threads"
-powershell -ExecutionPolicy Bypass -File scripts/capture_ui.ps1 -OutputPath data/screenshots/ui-settings.png -Route "/?tab=settings"
+powershell -ExecutionPolicy Bypass -File scripts/capture_ui.ps1 -OutputPath data/screenshots/ui-pixel9.png -DeviceProfile Pixel9 -Route "/knowledge?tab=threads"
+powershell -ExecutionPolicy Bypass -File scripts/capture_ui.ps1 -OutputPath data/screenshots/ui-pixel9-landscape.png -DeviceProfile Pixel9 -Landscape -Route "/knowledge?tab=threads"
 ```
 
-Unless the user says otherwise, save screenshots under `data/screenshots/`.
+A custom `390x844` capture is useful for a responsive breakpoint, but it changes only viewport size and should supplement rather than replace Pixel 9/device evidence.
 
-When the user requests a different route, pass it through `-Route`.
+If `capture_ui.ps1` exits nonzero or does not write the requested file, inspect its readiness error and use browser automation against the discovered frontend URL. In API mode the script also waits for provider inventory, so a usable page can still fail automated capture when the provider is unavailable. Do not restart Float or retry a stale port blindly.
 
-If the user wants a major page and a query-style route does not land on the expected UI state, prefer the canonical route path after startup. For example, `/settings` may be more reliable than `/?tab=settings`.
+## Browser-Driven Checks
 
-If `scripts/capture_ui.ps1` exits nonzero or does not write the requested file, fall back to browser automation against the live frontend URL instead of retrying blindly.
+Use the live URL from `.dev_state.json` with the available in-app browser or browser automation workflow. Good bounded checks include:
 
-On Windows, that fallback may need the local Playwright skill's `npx.cmd` path because `npx.ps1` can be blocked by execution policy and the bash wrapper can fail on systems without a usable WSL bash.
+- confirm one canonical route renders without an offline/error placeholder;
+- navigate between the two screens involved in a reported bug;
+- reproduce before and after a frontend change;
+- capture the exact state after a small interaction sequence.
 
-## Browser-driven UI testing
+Use a named browser session when the workflow supports it. Keep broad end-to-end coverage for explicit QA requests.
 
-For interaction-heavy checks, use the live frontend URL from `.dev_state.json` and the available browser automation workflow.
+## Mobile Access over Tailscale
 
-Good use cases:
-
-- Confirm a tab or route renders without obvious failure states
-- Verify navigation between major screens
-- Reproduce a frontend bug before and after a change
-- Collect screenshots after reaching a specific UI state
-
-Prefer lightweight, task-focused checks rather than broad end-to-end coverage unless the user explicitly asks for more.
-
-For screenshot capture via browser automation, prefer a named Playwright session so you can open, snapshot, click into the exact UI state, and then save to `data/screenshots/`:
+For an already-running Float, prefer the controls at `/knowledge?tab=sync`; they serve the current frontend. When the task needs the scripted fresh mobile lane, run:
 
 ```powershell
-& 'C:\Program Files\nodejs\npx.cmd' --yes --package @playwright/cli playwright-cli -s=float-ui open "http://localhost:<frontend_port>/settings" --browser chrome
-& 'C:\Program Files\nodejs\npx.cmd' --yes --package @playwright/cli playwright-cli -s=float-ui screenshot --filename "C:\path\to\repo\data\screenshots\ui-settings.png"
+powershell -ExecutionPolicy Bypass -File scripts/start_mobile_float.ps1 -RequireProviderReady
 ```
+
+The script starts a visible `Mobile Float` PowerShell terminal running the normal launcher, allows the current machine's Tailscale hostname in Vite, configures Tailscale Serve, and validates:
+
+- frontend page load through the mobile URL;
+- `/health` through the frontend proxy;
+- `/api/settings` and `/api/tools/catalog` through the phone URL;
+- provider/model listing when the configured mode supports it.
+
+It avoids sticky launcher ports by default because the stable mobile URL is the Serve port. Use `-StickyPorts` only when previous local ports must be reused. Add `-WithWorker` or `-WithRedis` only when background behavior is in scope.
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts/start_mobile_float.ps1 -RequireProviderReady
+powershell -ExecutionPolicy Bypass -File scripts/start_mobile_float.ps1 -ChatProbe
+powershell -ExecutionPolicy Bypass -File scripts/start_mobile_float.ps1 -StickyPorts
+powershell -ExecutionPolicy Bypass -File scripts/start_mobile_float.ps1 -WithWorker -WithRedis
+powershell -ExecutionPolicy Bypass -File scripts/start_mobile_float.ps1 -Stop
+```
+
+`-ChatProbe` sends one real chat request. Use it only when page/provider readiness is insufficient. If the phone loads the page but cannot process messages, do not report success; inspect the visible terminal and rerun with `-RequireProviderReady` or an authorized `-ChatProbe`.
+
+Use `-Stop` only when the task owns the exact launcher state in the current shared `.dev_state.json`; it terminates the process IDs recorded there and removes the matching Serve configuration.
+
+The current mobile Serve lane publishes plain HTTP. Page/chat reachability is valid evidence, but microphone, camera, and other secure-origin media capabilities need separate HTTPS/secure-origin verification.
 
 ## Reporting
 
-When you use this skill:
-
-- Report which repo you used
-- Report whether Float was already running or whether you started it
-- Include the screenshot path or the frontend URL you tested
-- Mention any blockers such as missing Poetry dependencies, failed startup, or an unreadable `.dev_state.json`
+- Report the repo, branch, frontend URL, and whether the instance was reused or started.
+- Report the tested route and viewport/device profile.
+- Link the saved screenshot path and mention visible blockers.
+- Distinguish page load, backend health, provider readiness, chat success, and secure-media success; they are separate claims.
